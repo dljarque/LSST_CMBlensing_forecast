@@ -49,7 +49,7 @@ def print_output(filename):
 ################################################################################
 
 
-def merge_sources_catalogs(sources_prefix, out_dir, filename, zmean, dz, sigma_z):
+def merge_sources_catalogs(sources_prefix, out_dir, filename, zmean, dz, sigma_z, seed=0):
     '''
     Merge and store all CoLoRe source catalogs sharing the same prefix into a single
     catalog of RA, DEC and Z.
@@ -111,7 +111,7 @@ def merge_sources_catalogs(sources_prefix, out_dir, filename, zmean, dz, sigma_z
         # Define the redshift bin edges for the photometric mask
         Z_min_bin = zmean - dz / 2
         Z_max_bin = zmean + dz / 2
-        rng = np.random.default_rng(seed=0)  # Use a random number generator with a fixed seed for reproducibility
+        rng = np.random.default_rng(seed)  # Use a random number generator with a fixed seed for reproducibility
         Z_photo = rng.normal(loc=Z_true, scale=sigma_z, size=len(Z_true))  # add Gaussian noise to the redshifts
         mask = (Z_photo > Z_min_bin) & (Z_photo < Z_max_bin)  # filter out sources for the bin
 
@@ -150,7 +150,7 @@ def merge_sources_catalogs(sources_prefix, out_dir, filename, zmean, dz, sigma_z
 ################################################################################
 
 
-def compute_cls_kk(kappa_map, lmax, noise_spectrum_file=None, return_raw_cls=False):
+def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False):
     '''
     Compute the CMB lensing auto-spectrum
     '''
@@ -162,38 +162,40 @@ def compute_cls_kk(kappa_map, lmax, noise_spectrum_file=None, return_raw_cls=Fal
     nside = hp.get_nside(m_k)
     lmax_map = 3 * nside - 1
 
+    effective_lmax = lmax_map if lmax is None else lmax
+
+    if effective_lmax > lmax_map:
+        raise ValueError(f"lmax ({effective_lmax}) exceeds maximum allowed: (3 * NSIDE) - 1 = {lmax_map}.")
+
     print(f"    Kappa map    : {kappa_map}")
+
+    if noise_map is not None:
+        lmax_nl, nl_kk = np.loadtxt(noise_map, unpack=True)
+        if effective_lmax > lmax_nl.max():
+            raise ValueError(f"Noise map lmax ({lmax_nl}) must be >= {effective_lmax}.")
+        print(f"    Noise map    : {noise_map}")
+
+    lmax_display = f"{lmax_map} (lmax_kappa_map)" if lmax is None else f"{lmax}"
     print(f"    NSIDE        : {nside}")
-    if lmax is not None:
-        print(f"    lmax         : {lmax}\n")
-        if lmax > lmax_map:
-            raise ValueError('lmax is too big to compute the Cls. Maximum multipole allowed: lmax = (3 * NSIDE) - 1')
-    else:
-        print(f"    lmax         : {lmax_map} (lmax_map)\n")
+    print(f"    lmax         : {lmax_display}\n")
+
 
     # Add a realization of the reconstruction noise if provided
-    if noise_spectrum_file is not None:
+    if noise_map is not None:
 
-        _, nl_kk = np.loadtxt(noise_spectrum_file, unpack=True)
-
-        # Match the spectrum length to the map resolution
-        if len(nl_kk) < lmax_map + 1:
-            nl_kk_match = np.zeros(lmax_map + 1)
-            nl_kk_match[:len(nl_kk)] = nl_kk
-        else:
-            nl_kk_match = nl_kk[:lmax_map + 1]
+        nl_kk_match = nl_kk[:effective_lmax + 1]
 
         # Generate a Gaussian noise realization and add it to the map
-        noise_map = hp.synfast(nl_kk_match, nside=nside, lmax=lmax_map)
+        np.random.seed(0)  # Set a random seed for reproducibility
+        noise_map = hp.synfast(nl_kk_match, nside=nside, lmax=effective_lmax)
         m_k = m_k + noise_map
 
     else:
-
-        nl_kk_match = np.zeros(lmax_map + 1)
+        nl_kk_match = np.zeros(effective_lmax + 1)
 
     # Compute the power spectrum of the kappa map
     print_step('Computing Cls ...')
-    cl_kk = hp.anafast(m_k, lmax=lmax_map if lmax is None else lmax)  # get the power spectrum Cls
+    cl_kk = hp.anafast(m_k, lmax=effective_lmax)  # get the power spectrum Cls
     print_done()
     cl_kk_signal = cl_kk - nl_kk_match
     ell = np.arange(len(cl_kk))  # corresponding multipole moments
@@ -205,7 +207,7 @@ def compute_cls_kk(kappa_map, lmax, noise_spectrum_file=None, return_raw_cls=Fal
         return ell, cl_kk_signal, np.sqrt(var_kk), nside
 
 
-def save_rebinned_cls_kk(kappa_map, lmin, lmax, nbins, out_dir):
+def save_rebinned_cls_kk(kappa_map, noise_map, lmin, lmax, nbins, out_dir):
     '''
     Read the kappa map from the specified CoLoRe box, compute the power spectrum, rebin it into logarithmic bins, and save the rebinned Cls and their errors to .npy files.
     '''
@@ -213,22 +215,23 @@ def save_rebinned_cls_kk(kappa_map, lmin, lmax, nbins, out_dir):
     print_section('CMB lensing auto-spectrum')
 
     # Read the kappa map and compute the power spectrum
-    ell, cl_kk, err_kk, nside = compute_cls_kk(kappa_map, lmax=lmax)
+    ell, cl_kk, err_kk, nside = compute_cls_kk(kappa_map, noise_map, lmax=lmax)
 
     print_step(f'Rebinning into {nbins} bins ...')
     ell_log, cl_kk_log, err_kk_log = hybrid_bin_cls(ell, cl_kk, err_kk, nbins=nbins, ell_min=lmin, ell_max=lmax)
     print_done()
-    print_step_step(f"lmax: {lmax if lmax is not None else 'lmax_map'} / lmin: {lmin} / nbins: {nbins}")
+    print_step_step(f"lmax: {lmax if lmax is not None else 'lmax_kappa_map'} / lmin: {lmin} / nbins: {nbins}")
 
     # Save the rebinned Cls and their errors to .npy files
     print_step('Saving results ...')
     os.makedirs(out_dir, exist_ok=True)
-    np.savez(f'{out_dir}/cl_kk', ells=ell, cls=cl_kk, err=err_kk, nside=nside)
-    np.savez(f'{out_dir}/cl_kk_log', ells=ell_log, cls=cl_kk_log, err=err_kk_log, nside=nside)
+    cl_path = f'{out_dir}/cl_kk' if noise_map is None else f'{out_dir}/cl_kk_noise' 
+    np.savez(f'{cl_path}.npz', ells=ell, cls=cl_kk, err=err_kk, nside=nside)
+    np.savez(f'{cl_path}_log.npz', ells=ell_log, cls=cl_kk_log, err=err_kk_log, nside=nside)
     print_done()
 
-    print_output(f'{out_dir}/cl_kk.npz')
-    print_output(f'{out_dir}/cl_kk_log.npz')
+    print_output(f'{cl_path}.npz')
+    print_output(f'{cl_path}_log.npz')
 
 
 ################################################################################

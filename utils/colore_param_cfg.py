@@ -12,7 +12,7 @@ def build_camb_cosmology(
     ns,
     w,
     mnu=0.0,
-    omk=0,
+    omk=0.0,
 ):
     """
     Create CAMB cosmology and compute z_star.
