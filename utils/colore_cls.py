@@ -150,9 +150,13 @@ def merge_sources_catalogs(sources_prefix, out_dir, filename, zmean, dz, sigma_z
 ################################################################################
 
 
-def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False):
+def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False, noise_seed=None):
     '''
     Compute the CMB lensing auto-spectrum
+
+    noise_seed : seed for the Gaussian reconstruction-noise realization. Required when noise_map is given,
+                 and it must differ between boxes (e.g. the box's CoLoRe seed) so that the noise realizations
+                 are independent and average down when the Cls are averaged over the ensemble.
     '''
     # Read the kappa map
     m_k = hp.read_map(kappa_map, hdu=1)
@@ -173,7 +177,10 @@ def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False):
         lmax_nl, nl_kk = np.loadtxt(noise_map, unpack=True)
         if effective_lmax > lmax_nl.max():
             raise ValueError(f"Noise map lmax ({lmax_nl}) must be >= {effective_lmax}.")
+        if noise_seed is None:
+            raise ValueError("noise_seed is required when noise_map is given (use a different seed per box, e.g. the CoLoRe seed).")
         print(f"    Noise map    : {noise_map}")
+        print(f"    Noise seed   : {noise_seed}")
 
     lmax_display = f"{lmax_map} (lmax_kappa_map)" if lmax is None else f"{lmax}"
     print(f"    NSIDE        : {nside}")
@@ -186,7 +193,7 @@ def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False):
         nl_kk_match = nl_kk[:effective_lmax + 1]
 
         # Generate a Gaussian noise realization and add it to the map
-        np.random.seed(0)  # Set a random seed for reproducibility
+        np.random.seed(noise_seed)  # per-box seed: independent noise between boxes, reproducible for each box
         noise_map = hp.synfast(nl_kk_match, nside=nside, lmax=effective_lmax)
         m_k = m_k + noise_map
 
@@ -207,7 +214,7 @@ def compute_cls_kk(kappa_map, noise_map, lmax, return_raw_cls=False):
         return ell, cl_kk_signal, np.sqrt(var_kk), nside
 
 
-def save_rebinned_cls_kk(kappa_map, noise_map, lmin, lmax, nbins, out_dir):
+def save_rebinned_cls_kk(kappa_map, noise_map, lmin, lmax, nbins, out_dir, noise_seed=None):
     '''
     Read the kappa map from the specified CoLoRe box, compute the power spectrum, rebin it into logarithmic bins, and save the rebinned Cls and their errors to .npy files.
     '''
@@ -215,7 +222,7 @@ def save_rebinned_cls_kk(kappa_map, noise_map, lmin, lmax, nbins, out_dir):
     print_section('CMB lensing auto-spectrum')
 
     # Read the kappa map and compute the power spectrum
-    ell, cl_kk, err_kk, nside = compute_cls_kk(kappa_map, noise_map, lmax=lmax)
+    ell, cl_kk, err_kk, nside = compute_cls_kk(kappa_map, noise_map, lmax=lmax, noise_seed=noise_seed)
 
     print_step(f'Rebinning into {nbins} bins ...')
     ell_log, cl_kk_log, err_kk_log = hybrid_bin_cls(ell, cl_kk, err_kk, nbins=nbins, ell_min=lmin, ell_max=lmax)
@@ -225,9 +232,14 @@ def save_rebinned_cls_kk(kappa_map, noise_map, lmin, lmax, nbins, out_dir):
     # Save the rebinned Cls and their errors to .npy files
     print_step('Saving results ...')
     os.makedirs(out_dir, exist_ok=True)
-    cl_path = f'{out_dir}/cl_kk' if noise_map is None else f'{out_dir}/cl_kk_noise' 
-    np.savez(f'{cl_path}.npz', ells=ell, cls=cl_kk, err=err_kk, nside=nside)
-    np.savez(f'{cl_path}_log.npz', ells=ell_log, cls=cl_kk_log, err=err_kk_log, nside=nside)
+    cl_path = f'{out_dir}/cl_kk' if noise_map is None else f'{out_dir}/cl_kk_noise'
+    if noise_map is None:
+        np.savez(f'{cl_path}.npz', ells=ell, cls=cl_kk, err=err_kk, nside=nside)
+        np.savez(f'{cl_path}_log.npz', ells=ell_log, cls=cl_kk_log, err=err_kk_log, nside=nside)
+    else:
+        # also store the seed of the noise realization for provenance
+        np.savez(f'{cl_path}.npz', ells=ell, cls=cl_kk, err=err_kk, nside=nside, noise_seed=noise_seed)
+        np.savez(f'{cl_path}_log.npz', ells=ell_log, cls=cl_kk_log, err=err_kk_log, nside=nside, noise_seed=noise_seed)
     print_done()
 
     print_output(f'{cl_path}.npz')

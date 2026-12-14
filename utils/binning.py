@@ -11,6 +11,19 @@ import warnings
 ################################################################################
 
 
+def log_bin_edges(ell_low, ell_high, nbins):
+    '''
+    Logarithmic bin edges between ell_low and ell_high. np.logspace returns the end points with floating-point
+    round-off (e.g. 20.000000000000004 for ell_low = 20), which would leave the integer multipole ell_low out of
+    the first bin: the end points are therefore set exactly. Interior edges are kept as returned by np.logspace.
+    '''
+
+    edges = np.logspace(np.log10(ell_low), np.log10(ell_high), nbins + 1)
+    edges[0], edges[-1] = ell_low, ell_high
+
+    return edges
+
+
 def hybrid_bin_cls(
     ell,
     cls,
@@ -55,11 +68,7 @@ def hybrid_bin_cls(
             "Skipping linear binning and using logarithmic bins only."
         )
 
-        bins_edges = np.logspace(
-            np.log10(ell_min),
-            np.log10(ell_max),
-            nbins + 1
-        )
+        bins_edges = log_bin_edges(ell_min, ell_max, nbins)
 
     # if ell_max is below ell_switch, skip the logarithmic part entirely
     elif ell_max <= ell_switch:
@@ -90,11 +99,7 @@ def hybrid_bin_cls(
         )
 
         # logarithmic bins at high ell
-        bins_edges_high = np.logspace(
-            np.log10(ell_switch),
-            np.log10(ell_max),
-            nbins_high + 1
-        )
+        bins_edges_high = log_bin_edges(ell_switch, ell_max, nbins_high)
 
         # merge low and high ell bins, avoiding duplicate ell_switch edge
         bins_edges = np.concatenate([
@@ -171,11 +176,7 @@ def make_hybrid_bin_matrix(
         raise ValueError("ell_min must be smaller than ell_max")
 
     if ell_min >= ell_switch:
-        bins_edges = np.logspace(
-            np.log10(ell_min),
-            np.log10(ell_max),
-            nbins + 1
-        )
+        bins_edges = log_bin_edges(ell_min, ell_max, nbins)
 
     elif ell_max <= ell_switch:
         bins_edges = np.linspace(
@@ -195,11 +196,7 @@ def make_hybrid_bin_matrix(
             nbins_low + 1
         )
 
-        bins_edges_high = np.logspace(
-            np.log10(ell_switch),
-            np.log10(ell_max),
-            nbins_high + 1
-        )
+        bins_edges_high = log_bin_edges(ell_switch, ell_max, nbins_high)
 
         bins_edges = np.concatenate([
             bins_edges_low[:-1],

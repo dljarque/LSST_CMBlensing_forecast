@@ -7,7 +7,7 @@ from utils.colore_cls import save_rebinned_cls_kk, save_rebinned_cls_ss, save_re
 def cmb_lensing_auto(args):
     '''Saves rebinned Cls for CMB lensing.'''
 
-    save_rebinned_cls_kk(args.kappa_map, args.noise_map, args.lmin, args.lmax, args.nbins, args.out_dir)
+    save_rebinned_cls_kk(args.kappa_map, args.noise_map, args.lmin, args.lmax, args.nbins, args.out_dir, noise_seed=args.noise_seed)
 
 
 def sources_auto(args):
@@ -31,6 +31,7 @@ if __name__ == "__main__":
     parser_cmb = subparsers.add_parser("cmb_lensing_auto", help="Run CMB lensing auto-correlation")
     parser_cmb.add_argument("--kappa_map", required=True, help="Input CMB lensing convergence FITS file")
     parser_cmb.add_argument("--noise_map", required=False, help="Input CMB lensing noise FITS file")
+    parser_cmb.add_argument("--noise_seed", type=int, default=None, help="Seed of the noise realization (required with --noise_map; use a different one per box, e.g. the CoLoRe seed)")
     parser_cmb.add_argument("--lmin", type=int, default=2, help="Minimum multipole moment to include")
     parser_cmb.add_argument("--lmax", type=int, default=None, help="Maximum multipole moment to include")
     parser_cmb.add_argument("--nbins", type=int, default=30, help="Number of bins")
