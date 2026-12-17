@@ -1,0 +1,153 @@
+% =====================================================================
+% Required in the preamble (MNRAS-style author-year citations, all links clickable):
+%   \usepackage{amsmath,amssymb,graphicx}
+%   \usepackage[authoryear,round]{natbib}
+%   \setcitestyle{aysep={}}            % (Qu et al. 2024) instead of (Qu et al., 2024)
+%   \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}   % load after natbib
+% At the end of the document:
+%   \bibliographystyle{mnras}
+%   \bibliography{references}
+% Figures expected in figures/ (copied from data/ensembles/plots/):
+%   kk_residuals_ensemble_mean.pdf, sigma8_vs_scale_cuts.pdf, sigma8_pull_maps.pdf
+% Bibliography: references.bib (keys Qu2024, Madhavacheril2024, SO2019, LSSTDESC2018, DESI2016, Snowmass2022, Bayer2026, Lochner2018)
+% =====================================================================
+
+
+% =====================================================================
+% (A) Introduction of the appendix: theoretical model for gg, kg and kk
+% =====================================================================
+
+We compare the angular power spectra measured on the CoLoRe boxes with linear-theory predictions in the Limber approximation. For two fields $X,Y\in\{g,\kappa\}$, the projection along the line of sight reads
+\begin{equation}
+  C_L^{XY} = \int_0^{\chi_{\max}} \frac{{\rm d}\chi}{\chi^2}\, W_X(\chi)\,W_Y(\chi)\,
+  P_{\rm lin}\!\left(k=\frac{L+1/2}{\chi},\,z(\chi)\right) S_{XY}(k) ,
+  \label{eq:limber}
+\end{equation}
+where $\chi$ is the comoving distance and $\chi_{\max}=\chi(z_{\max})$, with $z_{\max}=3.8$ the edge of the simulated light cone. The linear matter power spectrum is the CoLoRe input spectrum, normalised to the fiducial $\sigma_8$ and evolved with the linear growth factor $D(z)$ of the simulation background,
+\begin{equation}
+  P_{\rm lin}(k,z) = D^2(z)\,P_{\rm in}(k) , \qquad D(0)=1 .
+\end{equation}
+CoLoRe smooths the density field with a Gaussian kernel and interpolates it onto a grid of cell size $\Delta x$. We model both effects as
+\begin{equation}
+  S_{XY}(k)=\exp\!\left(-k^2R_{XY}^2\right), \qquad
+  R_{XY}^2=R_{\rm s}^2+\alpha_{XY}\,\Delta x^2 ,
+  \label{eq:smoothing}
+\end{equation}
+with $R_{\rm s}=2\,h^{-1}{\rm Mpc}$ and $\alpha_{gg}=1/12$, $\alpha_{\kappa g}=13/84$, $\alpha_{\kappa\kappa}=19/84$.
+
+The kernels in Eq.~\eqref{eq:limber} are weights per unit comoving distance. For galaxies this is the redshift distribution weighted by the bias, converted from redshift to comoving distance with the Jacobian ${\rm d}z/{\rm d}\chi=H(z)/c$:
+\begin{align}
+  W_g(\chi) &= b(z)\,n(z)\,\frac{{\rm d}z}{{\rm d}\chi} = b(z)\,n(z)\,\frac{H(z)}{c} , \label{eq:Wg}\\
+  W_\kappa(\chi) &= \frac{3}{2}\,\Omega_{\rm m}\left(\frac{H_0}{c}\right)^{2}(1+z)\,\chi\,\frac{\chi_*-\chi}{\chi_*} . \label{eq:Wk}
+\end{align}
+Here $n(z)$ is the redshift distribution measured from each mock catalogue, normalised so that $\int n(z)\,{\rm d}z=1$; $b(z)$ is the effective (output) linear bias of the sample; and $\chi_*=\chi(z_*)$, $z_*\simeq1090$, is the distance to the source plane of the CoLoRe convergence map. Equivalently, the integral can be written in redshift using ${\rm d}\chi=c\,{\rm d}z/H(z)$, in which case the galaxy weight is simply $b(z)\,n(z)$.
+
+Denoting by $C_L^{XY}$ the prediction of Eq.~\eqref{eq:limber} at the fiducial cosmology, the models fitted to the data are
+\begin{align}
+  C_L^{gg,\rm model} &= A_b^{2}\left(\frac{\sigma_8}{\sigma_{8,\rm fid}}\right)^{2} C_L^{gg}\,p_L^{2} + A_{\rm sn}\,N^{\rm sn} , \label{eq:model_gg}\\
+  C_L^{\kappa g,\rm model} &= A_b\left(\frac{\sigma_8}{\sigma_{8,\rm fid}}\right)^{2} C_L^{\kappa g}\,p_L , \label{eq:model_kg}\\
+  C_L^{\kappa\kappa,\rm model} &= \left(\frac{\sigma_8}{\sigma_{8,\rm fid}}\right)^{2} C_L^{\kappa\kappa} , \label{eq:model_kk}
+\end{align}
+where $p_L$ is the HEALPix pixel window of the galaxy maps. It multiplies only the signal: the shot noise is uncorrelated between pixels, so its power spectrum is white and is not smoothed by the pixel window. The convergence map is not convolved with a pixel window. The free parameters are $\sigma_8$; the bias amplitude $A_b$, which rescales $b(z)$; and $A_{\rm sn}$, which absorbs any residual shot noise left after subtracting the Poisson term $N^{\rm sn}=1/\bar n$ from the measured $C_L^{gg}$. Since $C^{gg}\propto A_b^2\sigma_8^2$, $C^{\kappa g}\propto A_b\sigma_8^2$ and $C^{\kappa\kappa}\propto\sigma_8^2$, combining the spectra breaks the $b$--$\sigma_8$ degeneracy. The bandpowers are fitted with a Gaussian covariance,
+\begin{equation}
+  {\rm Cov}\!\left[C_L^{XY},C_{L'}^{ZW}\right]=\frac{\delta_{LL'}}{(2L+1)\,f_{\rm sky}}
+  \left(\tilde C_L^{XZ}\tilde C_L^{YW}+\tilde C_L^{XW}\tilde C_L^{YZ}\right),
+  \label{eq:cov}
+\end{equation}
+binned with the same bandpower weights as the data. Here $\tilde C_L$ includes the noise: shot noise for $gg$, and, when SO noise is considered, the lensing reconstruction noise $N_L^{\kappa\kappa}$ for $\kappa\kappa$.
+
+
+% =====================================================================
+% (B) Closing summary of the CMB lensing auto-spectrum validation
+% =====================================================================
+
+\paragraph{Summary of the $\kappa\kappa$ validation.}
+We validate the convergence map with the mean $C_L^{\kappa\kappa}$ of the 10 ensemble boxes. Averaging reduces the simulation scatter, so the mean emulates a single realisation with suppressed sample variance. We fit it with Eq.~\eqref{eq:model_kk} and the covariance of Eq.~\eqref{eq:cov} for an SO-like footprint ($f_{\rm sky}=0.4$), in two cases: cosmic variance only, and cosmic variance plus the SO minimum-variance reconstruction noise $N_L^{\rm SO\,MV}$. In the second case each box contains one noise realisation, and the mean $N_L$ is subtracted. The data are binned into 60 logarithmic bandpowers in $20\le L\le2000$. The model is linear in $A=(\sigma_8/\sigma_{8,\rm fid})^2$, so the generalised least-squares solution is exact: $\hat\sigma_8=\sigma_{8,\rm fid}\sqrt{\hat A}$, with $\sigma(\sigma_8)=\sigma_{8,\rm fid}/(2\sqrt{F})$ and $F=t^{\rm T}{\sf C}^{-1}t$, where $t$ is the binned theory vector. The error describes a single SO-like measurement and does not include the residual uncertainty of the 10-box mean.
+
+Figure~\ref{fig:kk_residuals} compares the mean bandpowers with the theory. Without noise the residuals are coherent at both ends of the multipole range ($\chi^2=81.7$ for 60 bandpowers). On large scales the data lie systematically below the model, by up to a few per cent at $L\lesssim100$. On small scales they exceed it, increasingly so above $L\sim1000$, reaching $\sim2\%$ at $L\simeq2000$. With SO noise the same features lie well within the errors ($\chi^2=3.2/60$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/kk_residuals_ensemble_mean.pdf}
+  \caption{Fractional residuals of the mean $C_L^{\kappa\kappa}$ of the 10 CoLoRe boxes with respect to the Limber prediction (top), and residuals in units of the bandpower error (bottom). Blue circles: noiseless maps, with cosmic-variance errors for $f_{\rm sky}=0.4$. Orange squares: maps including one realisation of the SO minimum-variance reconstruction noise, with errors including $N_L^{\rm SO\,MV}$. Error bars correspond to a single SO-like measurement.}
+  \label{fig:kk_residuals}
+\end{figure}
+
+Figure~\ref{fig:kk_s8_cuts} shows the impact on $\sigma_8$ as a function of the scale cut. Without noise, the two features pull $\sigma_8$ in opposite directions:
+\begin{itemize}
+  \item fits restricted to large scales underestimate $\sigma_8$, by up to $1.3\%$ for $L_{\max}\simeq40$--$50$ and by $0.44\%$ for $20\le L\le300$;
+  \item adding $L\gtrsim1000$ drives the estimate upwards, so that it crosses the fiducial value at $L_{\max}\simeq1500$ and reaches $+0.30\%$ for $20\le L\le2000$ ($+5.4\sigma$ with cosmic variance alone).
+\end{itemize}
+With SO noise the small-scale bandpowers carry little weight, so the estimate is driven by $L\sim100$--$300$. Beyond $L_{\max}\simeq200$ it is nearly independent of $L_{\max}$: $20\le L\le2000$ gives $\hat\sigma_8=0.8208\pm0.0038$ ($-0.52\%$, $-1.1\sigma$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/sigma8_vs_scale_cuts.pdf}
+  \caption{$\sigma_8$ inferred from the mean $C_L^{\kappa\kappa}$ of the 10 boxes, with its SO-like $1\sigma$ error band, as a function of $L_{\max}$ at fixed $L_{\min}$ (left) and of $L_{\min}$ at fixed $L_{\max}$ (right), without noise (top) and with SO reconstruction noise (bottom). The dashed line marks $\sigma_{8,\rm fid}$. Stars and diamonds indicate the most constraining cuts with $|{\rm pull}|<1$ and $|{\rm pull}|<0.5$, respectively.}
+  \label{fig:kk_s8_cuts}
+\end{figure}
+
+Figure~\ref{fig:kk_pull_maps} extends this to every pair $(L_{\min},L_{\max})$. With SO noise and $L_{\min}=20$, the pull is $-1.1$ to $-1.2$ for any $L_{\max}\gtrsim200$. Reaching $|{\rm pull}|<1$ requires $L_{\min}\gtrsim70$ (best cut $74\le L\le2000$, with $\sigma(\sigma_8)/\sigma_8=0.48\%$), and $|{\rm pull}|<0.5$ requires $L_{\min}\gtrsim250$ ($0.66\%$). Without noise, $|{\rm pull}|<1$ is reached only around $L_{\max}\simeq1500$, where the two opposite biases cancel, rather than over a stable region of the map.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/sigma8_pull_maps.pdf}
+  \caption{Pull $(\hat\sigma_8-\sigma_{8,\rm fid})/\sigma(\sigma_8)$ (left) and fractional bias $(\hat\sigma_8-\sigma_{8,\rm fid})/\sigma_{8,\rm fid}$ (right) for every scale cut $(L_{\min},L_{\max})$, without noise (top) and with SO reconstruction noise (bottom). Solid and dashed contours mark $|{\rm pull}|=1$ and $0.5$; dotted contours show $\sigma(\sigma_8)/\sigma_8$. Stars and diamonds mark the most constraining cuts with $|{\rm pull}|<1$ and $<0.5$. Grey cells correspond to cuts with fewer than three bandpowers or $\sigma(\sigma_8)/\sigma_8>5\%$.}
+  \label{fig:kk_pull_maps}
+\end{figure}
+
+We tested and ruled out as the main cause of these deviations:
+\begin{itemize}
+  \item the Limber approximation, which is accurate to better than $1.2\%$ at $L\ge10$, well below cosmic variance on the largest scales;
+  \item a missing HEALPix pixel window, which would suppress the small-scale power by $\sim8\%$ at $L=1000$, opposite to what is observed;
+  \item the lognormal transformation of the density field;
+  \item the treatment of the input power spectrum.
+\end{itemize}
+At intermediate scales, the Limber approximation applied to the lensing kernel truncated sharply at $z_{\max}$ (Eq.~\ref{eq:Wk}) overestimates $C_L^{\kappa\kappa}$ by $\sim0.2\%$ for $75\lesssim L\lesssim500$, an effect specific to the finite simulated volume. The small-scale excess may come from the smoothing and grid-interpolation model of Eq.~\eqref{eq:smoothing}, or from aliasing in the convergence map at $L\gtrsim N_{\rm side}=1024$. We have not been able to establish whether the remaining deviations originate in the simulations or in the modelling.
+
+Because this work is a forecast and not a study of the simulations, we do not correct for these effects. Instead, we restrict the multipole range so that the residual bias remains within approximately $1\sigma$ of an SO-like measurement. We adopt $20\le L\le800$ (in practice, the bandpowers covering $20\le L\le796$). With SO noise this gives $\hat\sigma_8=0.8207\pm0.0038$, a bias of $-0.54\%$ (pull $-1.15$). Without noise the same cut gives $\hat\sigma_8=0.8235\pm0.0012$ ($-0.19\%$, $-1.3\sigma$ with cosmic variance alone), so over this range the model reproduces the simulations to $0.2\%$ in $\sigma_8$. The range is similar to the baseline of the ACT DR6 lensing power spectrum analysis, $40<L<763$, extended to $L<1300$ for cosmology \citep{Qu2024,Madhavacheril2024}. It excludes the scales most affected by the small-scale excess, while retaining the multipoles that dominate the constraining power with SO noise.
+
+
+% =====================================================================
+% (C) Sky fractions of the individual surveys and their overlaps
+% =====================================================================
+
+\subsection{Assumed sky fractions}
+\label{sec:fsky}
+
+The Gaussian covariance of Eq.~\eqref{eq:cov} scales as $1/f_{\rm sky}$. For an auto-spectrum, $f_{\rm sky}$ is the area of the survey. For a cross-spectrum, it is the area of the overlap between the two footprints. We assume homogeneous coverage within each footprint, $f_{\rm sky}=A/41\,253\,{\rm deg}^2$, and neglect the mode coupling induced by the masks.
+
+\begin{itemize}
+  \item \textbf{SO (CMB lensing).} The SO Large Aperture Telescope survey covers $\simeq40\%$ of the sky ($\simeq16\,500\,{\rm deg}^2$). The survey avoids the brightest Galactic emission and was designed to overlap maximally with LSST and with the region of DESI accessible from Chile \citep{SO2019}. We adopt $f_{\rm sky}^{\rm SO}=0.40$ for $C_L^{\kappa\kappa}$.
+  \item \textbf{LSST (photometric galaxies).} The Y10 extragalactic area, after removing the regions near the Galactic plane and with high extinction, is $14\,300\,{\rm deg}^2$ out of the $\sim18\,000\,{\rm deg}^2$ Wide-Fast-Deep footprint \citep{LSSTDESC2018}. We adopt $f_{\rm sky}^{\rm LSST}=0.35$ for $C_L^{gg}$.
+  \item \textbf{DESI (spectroscopic ELGs).} The DESI footprint covers $\simeq14\,000\,{\rm deg}^2$, split into $\sim9\,800\,{\rm deg}^2$ in the North Galactic Cap and $\sim4\,400\,{\rm deg}^2$ in the South Galactic Cap. ELGs are targeted over the full footprint \citep{DESI2016}. We adopt $f_{\rm sky}^{\rm DESI}=0.34$ for $C_L^{gg}$.
+\end{itemize}
+
+For the cross-correlations we use the overlapping areas:
+\begin{itemize}
+  \item \textbf{SO $\times$ LSST.} SO was designed to cover most of the LSST footprint, so we take the overlap to be the full LSST Y10 area, $f_{\rm sky}^{\rm SO\times LSST}\simeq0.35$. This is slightly more conservative than the $f_{\rm sky}=0.4$ assumed in the SO forecasts for LSST cross-correlations \citep{SO2019}.
+  \item \textbf{SO $\times$ DESI.} DESI observes mostly the northern sky, so only part of its footprint is visible from Chile. Following the SO forecasts, we adopt an overlap of $9\,000\,{\rm deg}^2$, $f_{\rm sky}^{\rm SO\times DESI}=0.23$ \citep{SO2019}. More recent SO planning footprints give $\simeq6\,600\,{\rm deg}^2$ for the full DESI survey and $\simeq9\,500\,{\rm deg}^2$ including its extension \citep{Bayer2026}, so this value is optimistic by up to $\sim30\%$ in area.
+  \item \textbf{DESI $\times$ LSST.} The overlap is $\simeq4\,000\,{\rm deg}^2$ ($f_{\rm sky}\simeq0.10$), concentrated in the equatorial and southern DESI regions \citep{Snowmass2022}. Footprints extending LSST further north would raise it to $\sim6\,000\,{\rm deg}^2$ \citep{Lochner2018}. This overlap limits the area available for clustering-redshift calibration of LSST against DESI.
+  \item \textbf{SO $\times$ LSST $\times$ DESI.} The final analysis combines SO lensing with both galaxy samples, so it is restricted to the area common to the three surveys. LSST lies almost entirely within the SO footprint. The DESI--LSST overlap is at declinations $\lesssim+12^\circ$, which are also observed from Chile. The triple overlap is therefore set by the DESI $\times$ LSST area: $\simeq4\,000\,{\rm deg}^2$, $f_{\rm sky}^{\rm SO\times LSST\times DESI}\simeq0.10$. This value is an upper limit, since it assumes the whole DESI--LSST region lies inside the SO footprint. It is the sky fraction we adopt for the joint SO $\times$ LSST $\times$ DESI forecast. With $f_{\rm sky}\simeq0.10$, about $3.5$ times smaller than for SO $\times$ LSST, the Gaussian errors from the triple overlap are $\sim\sqrt{3.5}\simeq1.9$ times larger than those of a SO $\times$ LSST analysis over the full LSST area.
+\end{itemize}
+Table~\ref{tab:fsky} summarises these values.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Sky fractions assumed in the forecast.}
+  \label{tab:fsky}
+  \begin{tabular}{lcc}
+    \hline
+    Survey / overlap & Area [${\rm deg}^2$] & $f_{\rm sky}$ \\
+    \hline
+    SO (CMB lensing)           & $16\,500$ & $0.40$ \\
+    LSST Y10 (photometric)     & $14\,300$ & $0.35$ \\
+    DESI ELG (spectroscopic)   & $14\,000$ & $0.34$ \\
+    SO $\times$ LSST           & $\simeq14\,300$ & $\simeq0.35$ \\
+    SO $\times$ DESI           & $\simeq9\,000$ & $\simeq0.23$ \\
+    DESI $\times$ LSST         & $\simeq4\,000$ & $\simeq0.10$ \\
+    \hline
+    SO $\times$ LSST $\times$ DESI & $\lesssim4\,000$ & $\lesssim0.10$ \\
+    \hline
+  \end{tabular}
+\end{table}
